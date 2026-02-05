@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dziennik elektroniczny – Vulcan style</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #eef1f5;
+      color: #2c3e50;
+    }
+    header {
+      background: #0b3c5d;
+      color: white;
+      padding: 15px 30px;
+      font-size: 20px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      background: white;
+      border-radius: 6px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      padding: 25px;
+    }
+    h2 {
+      margin-top: 0;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 10px;
+    }
+    input, select, button {
+      padding: 8px 10px;
+      margin: 5px 0;
+      font-size: 14px;
+    }
+    button {
+      background: #0b3c5d;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #06293f;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #dcdcdc;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #f3f6fa;
+    }
+    .hidden {
+      display: none;
+    }
+    .logout {
+      float: right;
+      background: #c0392b;
+    }
+  </style>
+</head>
+<body>
+<header>
+  Dziennik elektroniczny
+  <button class="logout hidden" onclick="logout()">Wyloguj</button>
+</header>
+
+<div class="container" id="loginView">
+  <h2>Logowanie</h2>
+  <select id="role">
+    <option value="teacher">Nauczyciel</option>
+    <option value="student">Uczeń</option>
+  </select><br />
+  <input type="text" id="login" placeholder="Login" /><br />
+  <input type="password" id="password" placeholder="Hasło" /><br />
+  <button onclick="loginUser()">Zaloguj</button>
+</div>
+
+<div class="container hidden" id="teacherView">
+  <h2>Panel nauczyciela</h2>
+
+  <h4>Dodaj ucznia</h4>
+  <input type="text" id="studentName" placeholder="Imię i nazwisko" />
+  <button onclick="addStudent()">Dodaj</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Uczeń</th>
+        <th>Oceny</th>
+        <th>Dodaj ocenę</th>
+      </tr>
+    </thead>
+    <tbody id="teacherTable"></tbody>
+  </table>
+</div>
+
+<div class="container hidden" id="studentView">
+  <h2>Panel ucznia</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Uczeń</th>
+        <th>Oceny</th>
+      </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+  </table>
+</div>
+
+<script>
+  const users = {
+    teacher: { login: 'nauczyciel', password: '1234' },
+    student: { login: 'uczen', password: '1234' }
+  };
+
+  let students = JSON.parse(localStorage.getItem('students')) || [];
+
+  function save() {
+    localStorage.setItem('students', JSON.stringify(students));
+  }
+
+  function loginUser() {
+    const role = document.getElementById('role').value;
+    const login = document.getElementById('login').value;
+    const password = document.getElementById('password').value;
+
+    if (login === users[role].login && password === users[role].password) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.querySelector('.logout').classList.remove('hidden');
+      if (role === 'teacher') showTeacher();
+      else showStudent();
+    } else {
+      alert('Błędne dane logowania');
+    }
+  }
+
+  function logout() {
+    location.reload();
+  }
+
+  function showTeacher() {
+    document.getElementById('teacherView').classList.remove('hidden');
+    renderTeacher();
+  }
+
+  function showStudent() {
+    document.getElementById('studentView').classList.remove('hidden');
+    renderStudent();
+  }
+
+  function renderTeacher() {
+    const tbody = document.getElementById('teacherTable');
+    tbody.innerHTML = '';
+
+    students.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${s.name}</td>
+        <td>${s.grades.join(', ')}</td>
+        <td>
+          <input type="number" min="1" max="6" id="g${i}" style="width:60px" />
+          <button onclick="addGrade(${i})">+</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderStudent() {
+    const tbody = document.getElementById('studentTable');
+    tbody.innerHTML = '';
+
+    students.forEach(s => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${s.name}</td><td>${s.grades.join(', ')}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function addStudent() {
+    const name = document.getElementById('studentName').value.trim();
+    if (!name) return;
+    students.push({ name, grades: [] });
+    save();
+    document.getElementById('studentName').value = '';
+    renderTeacher();
+  }
+
+  function addGrade(i) {
+    const input = document.getElementById('g' + i);
+    if (!input.value) return;
+    students[i].grades.push(input.value);
+    input.value = '';
+    save();
+    renderTeacher();
+  }
+</script>
+</body>
+</html>
